@@ -136,13 +136,16 @@ def trim_by_weight(items, cap):
 
 
 def solve_case(items, cap):
-    usable = [(w, v) for w, v in items if w <= cap and v > 0]
+    # Zero-weight items with positive value are always taken; keeping them
+    # out of the DP/frontier also avoids cap // 0 in trim_by_weight.
+    free_value = sum(v for w, v in items if w == 0 and v > 0)
+    usable = [(w, v) for w, v in items if 0 < w <= cap and v > 0]
     if not usable or cap == 0:
-        return 0
+        return free_value
     total_weight = sum(w for w, _ in usable)
     total_value = sum(v for _, v in usable)
     if total_weight <= cap:
-        return total_value
+        return free_value + total_value
     n = len(usable)
     # Cost guesses in big-int words touched (capacity / value DP) versus
     # frontier steps; the bounds guarantee one of them is small.
@@ -151,14 +154,14 @@ def solve_case(items, cap):
     if cap <= 30000 and cap_cost <= val_cost and cap_cost <= 4_000_000:
         if n > 4 * (cap + 1):
             usable = trim_by_weight(usable, cap)
-        return swar_capacity(usable, cap, total_value)
+        return free_value + swar_capacity(usable, cap, total_value)
     if total_value <= 30000 and val_cost <= 4_000_000:
-        return swar_value(usable, cap, total_value, total_weight)
+        return free_value + swar_value(usable, cap, total_value, total_weight)
     if cap <= 30000 and cap_cost <= 20_000_000:
         if n > 4 * (cap + 1):
             usable = trim_by_weight(usable, cap)
-        return swar_capacity(usable, cap, total_value)
-    return pareto(usable, cap)
+        return free_value + swar_capacity(usable, cap, total_value)
+    return free_value + pareto(usable, cap)
 
 
 def main():
